@@ -1,0 +1,401 @@
+NODE-1 QUESTIONS
+Question-1:
+setup an IP address for the Primary virtual machine.
+IP address 172.25.1.11
+subnet mask 255.255.255.0  
+Default gateway 172.25.1.254
+nameserver 172.25.254.254 and
+hostname as primary.net1.example.com
+Answer-1:
+# nmcli connection show
+# nmcli connection modify <connection_name> ipv4.addresses 172.25.1.11/24 ipv4.gateway 172.25.1.254
+ipv4.dns 172.25.254.254 ipv4.method manual
+# nmcli connection up <connection_name>
+# hostnamectl set-hostname “primary.net1.example.com”
+# ping gateway-ip
+Press ctrl + c To stop cmd
+# ping dns-ip
+Press ctrl + c To stop cmd
+[ Note : Once Reboot VM Machine Than enable SSH If we want control machine From ssh
+NOTE: - enable ssh on node1 than access VM Machine From Terminal
+go node1 and login node1 and do this
+# vim /etc/ssh/sshd_config
+PermitRootLogin yes
+# systemctl enable sshd
+# systemctl restart sshd 
+# ssh root@ primary.net1.example.com
+Than Run ALL Task Perform
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -2:
+Yum repository configure on Node1 machine :
+" https://mirror.stream.centos.org/9-stream/AppStream"
+And “ https://mirror.stream.centos.org/9-stream/BaseOS”
+Answer-2:
+# vim /etc/yum.repos.d/online.repo
+[redhat]
+name=linux
+baseurl = https://mirror.stream.centos.org/9-stream/AppStream
+gpgcheck = 0
+[Base]
+name = BaseOS
+baseurl = https://mirror.stream.centos.org/9-stream/BaseOS
+gpgcheck = 0
+# yum repoinfo
+# yum repolist all
+# yum install ftp
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -3:
+HTTP service server as a non-standard 82 port for your machine, the system is not able to connect to httpd
+service at port 82, fix the debug issue, to store the HTML files under /var/www/html directory don’t have
+change to it. it should be accessible at port 82 and should start at boot me.
+Note: To check the ques on please curl on the link: http://primary.net1.example.com:82 that shows a message
+“Ex200 is working properly”
+Answer-3:
+# firewall-cmd --permanent --add-port=82/tcp 
+# firewall-cmd --reload
+# semanage port -a -t http_port_t -p tcp 82
+# cd /var/www/html
+# ls –lZ
+# chcon –t http_sys_content_t <file Name>
+# ls -lZ
+# systemctl enable httpd
+#systemctl restart httpd
+# http://primary.net1.example.com:82
+ Ex200 is working properly
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -4:
+Create the following users, groups, and group memberships: -
+ A group named sysadmin.
+ A user natasha who belongs to sysadmin as a secondary group.
+ A user harry who also belongs to sysadmin as a secondary group.
+ A user sarah who does not have access to an interactive shell on the system, and who is not a member of
+sysadmin.
+ Natasha, Sarah and Harry should all have the password of “Atenorth”.
+Answer-4:
+# groupadd sysadmin
+# useradd -G sysadmin natasha
+# useradd -G sysadmin sarah
+# useradd -s /sbin/nologin harry
+# passwd natasha
+# passwd sarah
+# passwd harry
+# tail /etc/passwd
+# cat /etc/group
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -5 :
+Configure a cron job on Primary machine.
+ The user natasha must configure a cron job that runs daily at 14:23 local time and executes echo
+command with message “hiya”.
+Answer-5 :
+# crontab -eu natasha
+23 14 * * * /bin/echo “hiya”
+# systemctl restart crond.service
+# systemctl enable crond.service
+# crontab -lu natasha
+Or
+Question -5.1 :
+Configure a cron job on Primary machine.
+ The user natasha must configure a cron job that runs every 3 minutes and executes /usr/bin/logger
+with message “EX200 in progress”
+Answer-5.1 :
+# crontab -eu natasha
+*/3 * * * * /usr/bin/logger “EX200 in progress”
+# systemctl restart crond.service
+# systemctl enable crond.service
+# crontab -lu natasha
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -6:
+Create a collaborative directory “/common/admin” with the following characteristics:
+ Group ownership of /common/admin is sysadmin.
+ The directory should be readable, writable, and accessible to members of sysadmin, but not to another
+user. (It is understood that root has access to all files and directories on the system.)
+ Files created in /common/admin automatically have group ownership set to the sysadmin group.
+Answer-6 :
+# mkdir -p /common/admin
+# chgrp sysadmin /common/admin
+# chmod 2770 /common/admin
+# ls –ld /common/admin
+Question -7:
+Configure NTP in your system so that it is an NTP client of node1. your new NTP server is running on
+"3.in.pool.ntp.org"
+Answer-7:
+# vim /etc/chrony.conf
+# pool redhat.rhel.pool.ntp.org iburst [Note: comment that Line ] ADD Below Line
+server 3.in.pool.ntp.org iburst
+# systemctl restart chronyd.service
+# systemctl enable chronyd.service
+# timedatectl
+# chronyc sources -v
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -8:
+Find the files in your system which is owned by simone user & copy all the files on /root/found directory.
+Answer-8:
+# id simone
+# mkdir -p /root/found
+# find / -user simone -exec cp -arvf {} /root/found \;
+# ls -la /root/found/
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -9:
+Find the string “strato” from /usr/share/dict/words file and save the result in /searchfile file.
+Answer-9:
+# grep “strato” /usr/share/dict/words > /searchfile
+# cat /searchfile
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -10:
+Using automounter service
+All ldapuser home directory is exported via NFS, which is available on classroom.example.com
+(172.25.254.254) and your NFS-exports directory is /rhome for remotuser2,
+● remoteuser2's home directory is classroom.example.com:/rhome/remoteuser2
+● remoteuser2's home directory should be automount autofs service.
+● Home directories must be writable by their users.
+● while you are able to log in as any of the user remoteuser1 through remoteuser20, the only home directory
+that is accessible from your system is remoteuser2
+Answer-10:
+# yum install -y autofs
+# vim /etc/auto.master
+/rhome /etc/auto.misc
+# vim /etc/auto.misc
+Remoteuser2 -rw classroom.example.com:/rhome/remoteuser2
+# systemctl enable autofs
+# systemctl restart autofs
+# su – remoteuser2
+$ pwd
+/rhome/remoteuser2
+$ exit
+#
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question-11:
+. Create script named newsearch to locate all files under /usr
+which are larger than 30k and smaller than 50k in size and have set suid permissions
+place the scripts newsearch under /usr/local/bin
+when executed the scripts newsearch shoild save the list of found files into /root/myoutput
+Answer-11:
+# vim newsearch
+#!/bin/bash
+find /usr -type f -size +30k -size -50k -perm /4000 >> /root/myoutput
+# mv newsearch /usr/local/bin
+# chmod +x /usr/local/bin/newsearch
+# newsearch
+# cat /root/myouput
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -12:
+Create a user barry User ID of this user should be 2112 and set password “Atenorth”.
+Answer-12:
+# useradd -u 2112 barry
+# passwd barry
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -13 A:
+Set Permissions:
+ set default permissions for user Alex for all newly created files and folders
+ set permissions to the all newly created files r--r--r–
+ set permissions to all newly created directories r-xr-xr-x
+Answer – 13:
+# id alex
+# su - alex
+$ umask 222
+$ touch file1
+$ mkdir test
+$ ls –l [ Note : Chek permission than set permanent inside File ]
+$ echo "umask 222" >> ~/.bashrc
+$ cat ~/.bashrc
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -13-B:
+Set sudo privilege:
+A group name is 'elite', they have to give administrative permission without the password "Atenorth".
+Answer-13:
+# visudo
+%elite ALL=(ALL) NOPASSWD: ALL
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -13-C:
+ Set the Password expire date
+The password for all new users should expires after 20 days
+# vim /etc/login.defs
+ PASS_MAX_DAYS 20
+Question -13-D
+Run Application
+To start application ex200 as user harry and print the display Ex200 Pass Progress Results
+# su - harry
+$ vim ex200
+ echo “Ex200 Pass Progress Results”
+$ chmod a+x ex200
+$ sh ex200
+$ exit
+Question-14:
+Create a backup.tar.bz2 of /etc directory in /home location on.
+Answer-14:
+# yum install bzip2 -y
+# tar -cjvf /home/backup.tar.bz2 /etc
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question-15:
+Logger Script with Systemd Timer
+ Install the package logger from the timer.repo repository.
+ Modify a script /usr/local/bin/logger that collects logs within /var/tmp/ex200 and saves the output to
+/root/lookup_directory/ex200
+ Create a systemd service to run this script.
+ Create a systemd timer to trigger the service every 1 minute.
+ Enable and start the service and timer so the log is updated automatically.
+Answer-15:
+
+ # yum install logger
+# vim /usr/local/bin/logger
+ mkdir /root/lookup_directory
+ find /var/tmp/ex200 > /root/lookup_directory/ex200
+# chmod a+x /usr/local/bin/logger
+# vi /etc/systemd/system/logger.service
+[Unit]
+Description=Logger Script Service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/logger
+# vi /etc/systemd/system/logger.timer
+[Unit]
+Description=Run Logger Script Every 1 Minute
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+Unit=logger.service
+[Install]
+WantedBy=timers.target
+# chmod 755 /etc/systemd/system/logger.service
+# chmod 755 /etc/systemd/system/logger.timer
+# systemctl daemon-reload
+# systemctl daemon-reexec
+# systemctl enable --now logger.timer
+# systemctl restart --now logger.timer
+# systemctl status--now logger.timer
+Question-16:
+Controlling File Access Permission
+Copy the file /etc/fstab to /var/tmp/ and configure the "ACL" as mentioned following.
+● The file /var/tmp/fstab should be owned by the "root".
+● The file /var/tmp/fstab should belong to the group "root".
+● The file /var/tmp/fstab should not be executable by any one.
+● The user "natasha" should be able to read and write to the file.
+● The user "harry" can neither read nor write to the file.
+● Other users (future and current) should be able to read /var/tmp/fstab.
+Answer-16:
+# cp /etc/fstab /var/tmp/fstab
+# getfacl /var/tmp/fstab
+# setfacl -m u:Natasha:rw /var/tmp/fstab
+# setfacl –m u:harry:-- /var/tmp/fstab
+# setfacl -m o::r /var/tmp/fstab
+# getfacl /var/tmp/fstab
+-------------------------------------------------------------------------------------------------------------------------------------------
+NODE-2 QUESTIONS
+Question -1:
+First step is to crack password of Secondary Machine. Set password "Ventyol".
+(Note: Use Rescue kernel Mode )
+Answer-1:
+Stop booting process by "e" and then Find "linux16" line.
+At last of the line type "init=/bin/bash" and then press "Ctrl -x"
+# mount –o remount,rw /
+# passwd root
+# touch /.autorelabel
+# exec /sbin/init
+[ Note : Once Reboot VM Machine Than enable SSH If we want control machine From ssh
+NOTE: - enable ssh on node2 than access VM Machine From Terminal
+go node2 and login node2 and do this
+# vim /etc/ssh/sshd_config
+PermitRootLogin yes
+# systemctl enable sshd
+# systemctl restart sshd
+# ssh root@ node2.net1.example.com
+Than Run ALL Task Perform
+Question -2:
+Yum repository configure on Node2 machine :
+" https://mirror.stream.centos.org/9-stream/AppStream"
+And “ https://mirror.stream.centos.org/9-stream/BaseOS”
+Answer-2:
+# vim /etc/yum.repos.d/online.repo
+[redhat]
+name=linux
+baseurl = https://mirror.stream.centos.org/9-stream/AppStream
+gpgcheck = 0
+[Base]
+name = BaseOS
+baseurl = https://mirror.stream.centos.org/9-stream/BaseOS
+gpgcheck = 0
+# yum repoinfo
+# yum repolist all
+# yum install ftp
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -3:
+Set a recommended tuning profile for your system. (Profile already available)
+Answer-3:
+# systemctl restart tuned.service
+# systemctl enable tuned.service
+# tuned-adm recommend
+# tuned-adm profile <profile-name>
+# tuned-adm active
+# tuned-adm list
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question-4:
+Flatpak Repository and Application Installation
+ Configure a Flatpak remote repository named extra that is available only to the user bammbamm.
+ Using the extra repository, install the Flatpak application codium for the user bammbamm.
+ Verify that the repository extra and the application codium are accessible only for the user
+bammbamm.
+Answer-4:
+# su – bammbamm
+# flatpak remote-add --user --if-not-exists extra https://flathub.org/repo/flathub.flatpakrepo
+# flatpak search codium
+# flatpak remotes –user
+# flatpak install --user extra com.vscodium.codium -y
+# flatpak list –user
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -5:
+Create a SWAP par on of 250 megabytes and make it available at the next reboot. Partition already available.
+(Note: Remember All partition related questions will be using single drive for ex: /dev/vdb)
+Answer- 5:
+# lsblk
+# fdisk /dev/vdb
+ Press: “n”
+First Sector: Press Enter
+Last Sector: The size of partition in last sector +250M
+ Press: “t” Press “L”-------q  Swap=19
+ Press: “w”
+# partprobe
+# lsblk
+# mkswap /dev/vdb2
+# vim /etc/fstab
+ /dev/vdb2 swap swap defaults 0 0
+# swapon /dev/vdb2
+# free –h
+# cat /proc/swaps
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -6:
+Create the volume group with name myvol with 8 MiB P.E. and
+create the lvm name mydatabase with the 100 extents. and
+format this lvm with ext3 and
+create a directory /mnt/database and
+mount this lvm permanently on /mnt/database.
+Answer- 6:
+# lsblk
+# fdisk /dev/vdb
+ Press: “n” Enter the size of partition in last sector: +1G
+ Press: “t”
+ Press “L”---------q  Linux lvm = 30
+ Press: “w”
+# lsblk
+# pvcreate /dev/vdb3
+# vgcreate -s 8M myvol /dev/vdb3
+# lvcreate -l 100 -n mydatabase myvol
+# mkfs.ext3 /dev/myvol/mydatabase
+# mkdir /mnt/database
+# vim /etc/fstab
+ /dev/myvol/mydatabase /mnt/database ext3 defaults 0 0
+# mount -a
+# df –Th
+# lsblk
+# lvs
+# vgs
+-------------------------------------------------------------------------------------------------------------------------------------------
+Question -7:
+You have to Resize an existing lvm partition named "home" to 350MiB.
+Answer-7:
+# lsblk
+# lvs
+# lvextend -r -L 350M /dev/vg_name/lv_name
+# lvs
+# df –Th
+# lsblk
+-------------------------------------------------------------------------------------------------------------------------------------------
